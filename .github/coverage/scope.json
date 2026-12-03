@@ -1,0 +1,9 @@
+{
+  "scope": {
+    "src/art.ts": "module",
+    "src/audio.ts": "module",
+    "src/domain.ts": "module",
+    "src/main.ts": "module"
+  },
+  "emitFallback": false
+}
