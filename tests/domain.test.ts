@@ -235,3 +235,44 @@ it("rank-II support improves attack without stacking multiple supporters", () =>
   s.bonds["mira:sable"] = 4;
   expect(preview(s, "mira", "enemy0")?.damage).toBe(13);
 });
+
+it("rejects damaged campaign, checkpoint and unit records without changing the valid save", () => {
+  const valid = battle(fresh());
+  const encoded = JSON.stringify(valid);
+  const bad = [
+    { ...valid, rng: -1 },
+    { ...valid, round: 0 },
+    { ...valid, phase: "unknown" },
+    { ...valid, checkpoint: { ...valid.checkpoint, rng: 2 ** 32 } },
+    { ...valid, bonds: { "bram:mira": -1 } },
+    { ...valid, bonds: { "bram:enemy0": 2 } },
+    { ...valid, trained: 1 },
+    { ...valid, log: Array(25).fill("old turn") },
+    { ...valid, log: [23] },
+    { ...valid, origin: 25, selected: null },
+    { ...valid, selected: "enemy0" },
+    { ...valid, units: valid.units.slice(0, 3) },
+    { ...valid, units: [valid.units[0], ...valid.units.slice(0, -1)] },
+    {
+      ...valid,
+      units: [{ ...valid.units[0], moved: "false" }, ...valid.units.slice(1)],
+    },
+    {
+      ...valid,
+      units: [{ ...valid.units[0], hp: 101 }, ...valid.units.slice(1)],
+    },
+    {
+      ...valid,
+      units: [
+        { ...valid.units[0], weapon: "unknown" },
+        ...valid.units.slice(1),
+      ],
+    },
+  ];
+  for (const candidate of bad)
+    expect(decodeSave(JSON.stringify(candidate))).toBeNull();
+  expect(decodeSave("null")).toBeNull();
+  expect(decodeSave('"camp"')).toBeNull();
+  expect(JSON.stringify(valid)).toBe(encoded);
+  expect(decodeSave(encoded)).toEqual(valid);
+});
