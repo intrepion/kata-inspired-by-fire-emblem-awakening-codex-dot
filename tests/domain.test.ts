@@ -276,3 +276,22 @@ it("rejects damaged campaign, checkpoint and unit records without changing the v
   expect(JSON.stringify(valid)).toBe(encoded);
   expect(decodeSave(encoded)).toEqual(valid);
 });
+
+it("a live keeper on a shrine recovers at most five HP at the next player phase", () => {
+  let s = battle(fresh());
+  const mira = s.units.find((u) => u.id === "mira")!;
+  mira.pos = 41;
+  mira.hp = 19;
+  s = command(command(s, { type: "end" }), { type: "enemy" });
+  expect(s.phase).toBe("player");
+  expect(s.units.find((u) => u.id === "mira")!.hp).toBe(24);
+});
+
+it("a save cannot pair a unit to itself or a non-existent partner", () => {
+  const s = battle(fresh());
+  const mira = s.units.find((u) => u.id === "mira")!;
+  for (const partner of ["mira", "unlisted"]) {
+    mira.pairedTo = partner;
+    expect(decodeSave(JSON.stringify(s))).toBeNull();
+  }
+});
