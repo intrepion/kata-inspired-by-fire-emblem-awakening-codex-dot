@@ -1,0 +1,35 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { battle, decodeSave, fresh } from '../../../src/domain.ts';
+import { setup } from './ui-fixture.mjs';
+
+test('separating a pair spends those orders and two lit watchfires finish chapter two',async t=>{
+  const seed=fresh();seed.chapter=1;
+  const s=battle(seed);
+  const find=id=>s.units.find(u=>u.id===id);
+  find('mira').pos=20;
+  find('ione').pos=30;
+  find('bram').pos=find('sable').pos;
+  find('bram').pairedTo='sable';
+  s.selected='sable';
+  const initial=JSON.stringify(s);
+  assert.ok(decodeSave(initial));
+  const ui=setup(t,initial);
+  await import('../../../src/main.ts');
+  const exit=ui.keys().find(k=>k.startsWith('action:separate:'));
+  assert.ok(exit);
+  ui.click(exit);
+  assert.equal(ui.state().units.find(u=>u.id==='bram').pairedTo,null);
+  assert.ok(ui.control('select:sable').disabled);
+  ui.click('tile:20');
+  ui.act('light');
+  assert.deepEqual(ui.state().lit,[20]);
+  ui.click('tile:30');
+  ui.act('light');
+  assert.equal(ui.state().phase,'victory');
+  assert.deepEqual(ui.state().lit,[20,30]);
+  ui.act('continue');
+  ui.act('train:mira');
+  ui.act('next');
+  assert.match(ui.text(),/The Bell of Forgotten Names/);
+});
